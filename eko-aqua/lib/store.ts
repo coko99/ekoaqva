@@ -119,6 +119,7 @@ export function listInquiries() {
 export function listUsers() {
   const stored = readAll<UserRecord>("users.json");
   if (stored.length > 0) return stored;
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_DEMO_ACCOUNTS !== "true") return [];
   writeAll("users.json", demoUsers);
   return demoUsers.map((user) => ({ ...user }));
 }

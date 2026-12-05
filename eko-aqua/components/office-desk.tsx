@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { LogoutButton } from "@/components/access-forms";
+import { AquaDesk } from "@/components/aqua-desk";
 import { ClientCard } from "@/components/client-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ const menu = [
   ["katalog", "Katalog i akcije"],
   ["statistika", "Statistika"],
   ["sadrzaj", "Sadržaj sajta"],
+  ["aqua", "AQUA"],
 ] as const;
 
 function href(section: string) {
@@ -93,6 +95,7 @@ export function OfficeDesk({ data }: { data: OfficeData }) {
         {section === "katalog" ? <Catalog data={data} pending={pending} run={run} /> : null}
         {section === "statistika" ? <Stats data={data} /> : null}
         {section === "sadrzaj" ? <Content data={data} pending={pending} run={run} /> : null}
+        {section === "aqua" ? <AquaDesk /> : null}
       </div>
     </div>
   );

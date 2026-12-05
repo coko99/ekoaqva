@@ -118,3 +118,15 @@ export function searchSite(locale: Locale, query: string): SearchHit[] {
   }
   return unique;
 }
+
+export function assistAnswer(locale: Locale, query: string) {
+  const top = searchSite(locale, query)[0];
+  if (!top) return null;
+  if (top.kind === "faq") {
+    const entry = allFaq(locale).find((item) => item.question === top.title);
+    if (!entry) return null;
+    return { title: entry.question, text: entry.answer, href: entry.href };
+  }
+  if (!top.hint || top.hint === "Pitanje" || top.hint === "Question") return null;
+  return { title: top.title, text: top.hint, href: top.href };
+}

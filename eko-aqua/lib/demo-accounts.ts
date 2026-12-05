@@ -1,4 +1,35 @@
 import type { UserRecord } from "./store";
 
-// Local accounts live in gitignored data/users.json. This repository does not ship passwords.
-export const demoUsers: UserRecord[] = [];
+export const demoUsers: UserRecord[] = [
+  {
+    id: "USR-ADMIN1",
+    email: "admin@ekoaquasystem.com",
+    name: "Administracija",
+    role: "admin",
+    status: "active",
+    passwordSalt: "407b4644753363f2dbd68802d65fe6d9",
+    passwordHash: "7bdf3c21ffa2de0bc226f18ca6c8ff0ad4e1ae00f2004df9c7dcb315d8b9c30f",
+    company: "Eko Aqua System d.o.o.",
+    pib: "000000000",
+    phone: "063259988",
+    discountPercent: 0,
+    createdAt: "2026-11-24T16:00:00.000Z",
+    staffRole: "glavni",
+  },
+  {
+    id: "USR-B2BDEMO",
+    email: "portal@hotel-moskva.example",
+    name: "Nabavka",
+    role: "b2b",
+    status: "active",
+    passwordSalt: "94b4a79a3dafe22fe7f534148b895df1",
+    passwordHash: "32b4622ba3cc814e2e08ac86570039ce8a84c944f124d57a218c8b209a8c954b",
+    company: "Hotel Moskva (probni nalog)",
+    pib: "100000001",
+    phone: "0112223344",
+    discountPercent: 12,
+    createdAt: "2026-11-24T16:00:00.000Z",
+    companyId: "firma-moskva",
+    companyRole: "administrator",
+  },
+];

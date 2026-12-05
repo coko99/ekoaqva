@@ -4,7 +4,14 @@ import { GATE_COOKIE, safeNext, validGate } from "./lib/gate";
 import { internalToPublic } from "./lib/paths";
 
 function isGatePath(pathname: string) {
-  return pathname === "/ulaz" || pathname.startsWith("/ulaz/") || pathname === "/api/gate" || pathname.startsWith("/api/gate/");
+  return (
+    pathname === "/ulaz" ||
+    pathname.startsWith("/ulaz/") ||
+    pathname === "/api/gate" ||
+    pathname.startsWith("/api/gate/") ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml"
+  );
 }
 
 export async function middleware(request: NextRequest) {
@@ -18,7 +25,8 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  if (!isGatePath(pathname)) {
+  const gateOn = process.env.SITE_INDEXABLE !== "true" && process.env.SITE_GATE !== "false";
+  if (gateOn && !isGatePath(pathname)) {
     const open = await validGate(request.cookies.get(GATE_COOKIE)?.value);
     if (!open) {
       if (pathname.startsWith("/api/")) {

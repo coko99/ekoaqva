@@ -10,6 +10,7 @@ import { track } from "@/components/track";
 import { lineById, shopCategories, shopItems } from "@/lib/catalog";
 import { ui } from "@/lib/i18n";
 import { formatMoney, itemPath, linePath, pagePath, t } from "@/lib/paths";
+import { sceneForItem } from "@/lib/use-photos";
 import { cn } from "cn";
 import type { Locale } from "@/lib/types";
 
@@ -101,7 +102,7 @@ export function ShopScreen({
                 : `${pagePath("en", "quote")}?proizvod=${encodeURIComponent(t(item.name, "en"))}`;
             return (
               <li key={item.sku} className="flex flex-col overflow-hidden glass rounded-3xl">
-                <Link href={href} className="block bg-[#071422]">
+                <Link href={href} className="block bg-foam">
                   <img src={item.image} alt={t(item.name, locale)} className="aspect-square w-full object-contain" />
                 </Link>
                 <div className="flex flex-1 flex-col p-3 sm:p-4">
@@ -160,6 +161,7 @@ function ArticleBody({ locale, sku }: { locale: Locale; sku: string }) {
   const cart = useCart();
   const [qty, setQty] = useState(1);
   const line = lineById(item.lineId);
+  const scene = sceneForItem(item.sku);
   const quote = `${pagePath(locale, "quote")}?proizvod=${encodeURIComponent(t(item.name, locale))}`;
   useEffect(() => {
     track("view_item", { item_id: item.sku, value: item.price ?? 0 });
@@ -174,12 +176,15 @@ function ArticleBody({ locale, sku }: { locale: Locale; sku: string }) {
       </nav>
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
         <div className="order-2 space-y-3 lg:order-1">
+          {scene ? (
+            <img src={scene.src} alt={t(scene.alt, locale)} className="aspect-video w-full rounded-3xl object-cover" />
+          ) : null}
           {item.gallery.map((image, index) => (
             <img
               key={`${image.src}-${index}`}
               src={image.src}
               alt={t(image.alt, locale)}
-              className="aspect-square w-full rounded-3xl bg-[#071422] object-contain"
+              className="aspect-square w-full rounded-3xl bg-foam object-contain"
             />
           ))}
         </div>

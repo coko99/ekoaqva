@@ -13,6 +13,7 @@ export async function GET(request: Request) {
     if (user.role !== "admin" && !(document.status === "approved" && document.showToCustomer)) {
       return NextResponse.json({ error: "Dokument još nije odobren za prikaz." }, { status: 403 });
     }
+    const filename = document.number.replace(/[^A-Za-z0-9._-]+/g, "-").slice(0, 80) || "dokument";
     const pdf = simplePdf([
       `Eko Aqua System`,
       `${document.kind} ${document.number}`,
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
       document.note,
     ].filter(Boolean));
     return new NextResponse(new Uint8Array(pdf), {
-      headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${document.number}.pdf"` },
+      headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${filename}.pdf"` },
     });
   }
   const quote = listQuotes().find((item) => item.id === id);

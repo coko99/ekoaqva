@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { CampaignPhoto } from "@/components/campaign-photo";
 import { FaqList } from "@/components/faq-list";
 import { QuoteForm, AccountLookup } from "@/components/forms";
 import { DocsTable } from "@/components/docs-table";
-import { company, news, newsBySlug, referenceGroups } from "@/lib/catalog";
+import { company, documents, news, newsBySlug, referenceGroups } from "@/lib/catalog";
 import { faqFor } from "@/lib/faq";
 import { ui } from "@/lib/i18n";
-import { newsPath, pagePath, t } from "@/lib/paths";
+import { docHref, linePath, newsPath, pagePath, t } from "@/lib/paths";
 import type { Locale } from "@/lib/types";
 
 export function PageIntro({
@@ -36,6 +37,34 @@ export function DocsScreen({
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <PageIntro title={copy.docsTitle} text={copy.docsText} />
+      <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+        <CampaignPhoto
+          name="laboratorija-kontrola-kvaliteta"
+          alt={locale === "en" ? "Bright laboratory bench used to suggest quality control" : "Svetla laboratorija, ilustracija kontrole kvaliteta"}
+          className="h-full w-full rounded-[1.7rem] object-cover"
+        />
+        <div>
+          <img
+            src="/media/sertifikati-preview.jpg"
+            alt={locale === "en" ? "Preview of the published certificate scan" : "Pregled objavljenog skena sertifikata"}
+            width={960}
+            height={720}
+            loading="lazy"
+            className="w-full rounded-[1.7rem] bg-white object-contain"
+          />
+          <ul className="mt-4 space-y-2 text-sm">
+            {documents
+              .filter((doc) => doc.kind.sr === "Sertifikat" || doc.kind.sr === "Rešenje")
+              .map((doc) => (
+                <li key={doc.id}>
+                  <a className="font-medium text-water underline-offset-2 hover:underline" href={docHref(locale, doc.href)}>
+                    {t(doc.title, locale)}
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </div>
+      </div>
       <DocsTable locale={locale} query={query} product={product} />
     </div>
   );
@@ -78,6 +107,11 @@ export function CompaniesScreen({ locale, product }: { locale: Locale; product: 
         <Link href={pagePath(locale, "login")} className="neon-b2b mt-6 inline-flex min-h-12 items-center rounded-full px-5 text-sm font-medium">
           {sr ? "B2B prijava" : "B2B sign in"}
         </Link>
+        <img
+          src="/media/upotreba/dezanol-plus-10l.webp"
+          alt={sr ? "Dezanol Plus 10 l u hodniku objekta" : "Dezanol Plus 10 l in a building hallway"}
+          className="mt-6 aspect-video w-full rounded-[1.7rem] object-cover"
+        />
       </div>
       <QuoteForm locale={locale} product={product} />
       <div className="lg:col-span-2">
@@ -87,30 +121,77 @@ export function CompaniesScreen({ locale, product }: { locale: Locale; product: 
   );
 }
 
+const dezanolTest = "/docs/ispitivanja-dezanol.pdf";
+
 export function AboutScreen({ locale }: { locale: Locale }) {
+  const sr = locale === "sr";
+  const lines = [
+    { id: "dezanol", name: "DEZANOL", text: sr ? "univerzalno sredstvo za dezinfekciju površina" : "a general surface disinfectant" },
+    { id: "aquaenzym", name: "AQUAENZYM", text: sr ? "sredstvo za prečišćavanje otpadnih voda i čišćenje jezera" : "a product for wastewater treatment and cleaning lakes" },
+    { id: "anticalc", name: "ANTICALC", text: sr ? "uređaj za uklanjanje kamenca" : "a device for removing scale" },
+  ];
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[1fr_16rem]">
       <div>
         <PageIntro
-          title={locale === "en" ? "About us" : "O nama"}
-          text={
-            locale === "en"
-              ? "Eko Aqua System d.o.o. was founded in 2010 as a joint company with AQUASYSTEM s.r.o., Bratislava. The work is research and production of disinfection products and wastewater treatment, plus devices for hard water."
-              : "Eko Aqua System d.o.o. osnovano je 2010. kao mešovito društvo sa AQUASYSTEM s.r.o. iz Bratislave. Delatnost je istraživanje i proizvodnja sredstava za dezinfekciju i prečišćavanje otpadnih voda, uz uređaje za tvrdu vodu."
-          }
+          title={sr ? "O nama" : "About us"}
+          text={sr ? "Mi brinemo o prirodi — svi naši proizvodi su ekološki." : "We look after nature — all our products are ecological."}
         />
         <div className="mt-6 space-y-4 text-[15px] leading-7">
           <p>
-            {locale === "en"
-              ? "The current site lists use in the food industry, healthcare, dentistry, veterinary practice, agriculture, municipal services and public transport. Commercial wording on this site stays inside the confirmed use of each product."
-              : "Postojeći sajt navodi primenu u prehrambenoj industriji, zdravstvu, stomatologiji, veterini, poljoprivredi, komunalnim delatnostima i javnom prevozu. Komercijalni tekst na ovom sajtu ostaje u potvrđenoj nameni konkretnog proizvoda."}
+            {sr
+              ? "Eko Aqua System d.o.o. je osnovano 2010. godine kao mešovito privredno društvo sa slovačkom firmom AQUASYSTEM s.r.o. iz Bratislave."
+              : "Eko Aqua System d.o.o. was founded in 2010 as a joint company with the Slovak firm AQUASYSTEM s.r.o. of Bratislava."}
           </p>
           <p>
-            {locale === "en"
-              ? "Products are the result of long research and carry certificates from authorised bodies in the EU and in Serbia. The exact certificate, its issuer and its date are on the documentation page."
-              : "Proizvodi su rezultat dugog istraživanja i imaju sertifikate ovlašćenih tela u EU i u Srbiji. Tačan sertifikat, izdavalac i datum stoje na stranici dokumentacije."}
+            {sr
+              ? "Osnovna delatnost preduzeća je istraživanje i proizvodnja sredstava u oblasti dezinfekcije i prečišćavanje otpadnih voda."
+              : "The company's work is research and production of disinfection products and wastewater treatment."}
+          </p>
+          <div>
+            <p>{sr ? "Naši osnovni proizvodi su:" : "Our main products are:"}</p>
+            <ul className="mt-2 space-y-1">
+              {lines.map((line) => (
+                <li key={line.id}>
+                  <Link href={linePath(locale, line.id)} className="font-semibold text-water">
+                    {line.name}
+                  </Link>
+                  {" — "}
+                  {line.text}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p>
+            {sr
+              ? "DEZANOL je sertifikovani proizvod koji sigurno uništava COVID-19 — "
+              : "DEZANOL is a certified product that destroys COVID-19 — "}
+            <a href={dezanolTest} target="_blank" rel="noopener noreferrer" className="font-semibold text-water underline underline-offset-2">
+              {sr ? "pogledajte ispitivanje" : "see the test"}
+            </a>
+            .
+          </p>
+          <p>
+            {sr
+              ? "Svi proizvodi su rezultat dugogodišnjeg istraživanja i kao takvi poseduju sertifikate ovlašćenih institucija u zemljama EU, a sada i u Srbiji."
+              : "All products come from years of research and carry certificates from authorised bodies in the EU, and now in Serbia as well."}
+          </p>
+          <p>
+            {sr
+              ? "Najveći uspeh je da su sva sredstva ekološka i da nema neželjenih dejstava posle upotrebe, ni na ljude ni na prirodu."
+              : "The main result is that the products are ecological and leave no unwanted effect after use, neither on people nor on nature."}
+          </p>
+          <p>
+            {sr
+              ? "Primena je u zdravstvenim ustanovama, stomatologiji, veterini, poljoprivredi, proizvodnji i prodaji hrane i pića, komunalnim delatnostima, javnom prevozu, dezinfekciji nakon prirodnih katastrofa i drugim oblastima."
+              : "They are used in healthcare, dentistry, veterinary practice, agriculture, food and drink production and sale, municipal services, public transport, disinfection after natural disasters, and other fields."}
           </p>
         </div>
+        <img
+          src="/media/upotreba/dezanol-plus-500ml.webp"
+          alt={locale === "en" ? "Dezanol Plus in an office" : "Dezanol Plus u kancelariji"}
+          className="mt-8 aspect-video w-full rounded-[1.7rem] object-cover"
+        />
         <section className="mt-8 glass rounded-3xl p-5">
           <h2 className="text-xl font-semibold">{locale === "en" ? "References" : "Reference"}</h2>
           <p className="mt-2 text-sm leading-6 text-ink/75">
@@ -153,6 +234,11 @@ export function ContactScreen({ locale }: { locale: Locale }) {
               ? "Call, write, or send a company enquiry. Pickup is from the warehouse in Kruševac when you note it on the order."
               : "Pozovite, pišite ili pošaljite upit za firmu. Lično preuzimanje je u magacinu u Kruševcu, uz napomenu na porudžbini."
           }
+        />
+        <CampaignPhoto
+          name="magacin-krusevac-svetlost"
+          alt={locale === "en" ? "Bright office beside a warehouse" : "Svetla kancelarija pored magacina"}
+          className="mt-6 w-full rounded-[1.7rem] object-cover"
         />
         <address className="mt-6 space-y-2 text-sm not-italic leading-7">
           <p className="font-semibold">{company.legalName}</p>
@@ -251,8 +337,13 @@ export function PrivacyScreen({ locale }: { locale: Locale }) {
       </p>
       <p>
         {sr
-          ? "Analitika, kada se uključi, dobija samo događaj: pregled proizvoda, dodavanje u korpu, početak kupovine, potvrđenu porudžbinu ili poslati upit. U nju ne ide ime, email, telefon ni adresa."
-          : "Analytics, once enabled, receives only the event: a product view, an add to cart, the start of checkout, a confirmed order or a sent enquiry. It does not receive a name, email, phone or address."}
+          ? "Analitika, kada se uključi, dobija samo događaj: pregled proizvoda, dodavanje u korpu, početak kupovine, potvrđenu porudžbinu ili poslati upit. U nju ne ide ime, email, telefon ni adresa. Trenutno se ne učitava nijedna marketinška ni analitička skripta, pa nema kolačića te vrste i nema banera za saglasnost."
+          : "Analytics, once enabled, receives only the event: a product view, an add to cart, the start of checkout, a confirmed order or a sent enquiry. It does not receive a name, email, phone or address. No marketing or analytics script is loaded now, so there is no cookie of that kind and no consent banner."}
+      </p>
+      <p>
+        {sr
+          ? "Prijavljeni nalog dobija httpOnly kolačić sesije. Dok sajt nije javno otvoren, ulazna šifra čuva poseban kolačić. Virtuelni asistent pamti tekst pitanja radi pregleda čestih pitanja, a email i telefon u tom tekstu se uklanjaju pre snimanja. Rok čuvanja, PIB i matični broj u ovom tekstu treba da potvrdi pravnik firme."
+          : "A signed-in account gets an httpOnly session cookie. While the site is not open to the public, the entry code keeps a separate cookie. The assistant stores the question text so frequent questions can be reviewed, and an email or phone in that text is removed before it is saved. A lawyer for the company still has to confirm the retention period, the tax ID and the company number in this notice."}
       </p>
     </div>
   );

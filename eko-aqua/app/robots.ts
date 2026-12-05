@@ -7,7 +7,27 @@ export default function robots(): MetadataRoute.Robots {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/s/", "/api/", "/admin", "/en/admin"] },
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: [
+        "/s/",
+        "/api/",
+        "/ulaz",
+        "/admin",
+        "/en/admin",
+        "/prijava",
+        "/en/sign-in",
+        "/portal",
+        "/en/portal",
+        "/moj-nalog",
+        "/en/account",
+        "/korpa",
+        "/placanje",
+        "/poziv",
+        "/potvrda",
+      ],
+    },
     sitemap: `${siteUrl()}/sitemap.xml`,
   };
 }

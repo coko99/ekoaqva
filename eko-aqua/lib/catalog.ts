@@ -160,8 +160,8 @@ export const lines: Line[] = [
     image: "/media/studio/anticalc.jpg",
     gallery: [
       img("/media/studio/anticalc.jpg", "Anticalc uređaj", "Anticalc device"),
-      img("/media/studio/anticalc.jpg", "Anticalc na dovodu vode", "Anticalc on a water line"),
-      img("/media/studio/anticalc.jpg", "Dva Anticalc uređaja", "Two Anticalc devices"),
+      img("/media/studio/anticalc-dovod.jpg", "Anticalc na dovodu vode", "Anticalc on a water line"),
+      img("/media/studio/anticalc-tri.jpg", "Tri Anticalc uređaja u nizu", "Three Anticalc units in a row"),
       img("/media/anticalc-crtez.png", "Crtež ugradnje Anticalc", "Anticalc installation drawing"),
       img("/media/studio/kristali.jpg", "Vidljivi kristali kamenca", "Visible scale crystals"),
       img("/media/talog.jpg", "Fini talog", "Fine deposit"),
@@ -268,7 +268,7 @@ export const lines: Line[] = [
     ],
     action: "quote",
     image: "/media/studio/aquaenzym.jpg",
-    gallery: [img("/media/studio/aquaenzym.jpg", "Oznaka enzimske linije Aquaenzym", "Aquaenzym enzyme line mark")],
+    gallery: [img("/media/studio/aquaenzym.jpg", "Aquaenzym, kanister 10 l", "Aquaenzym, 10 l canister")],
     sections: [
       {
         id: "princip",
@@ -425,13 +425,12 @@ export const lines: Line[] = [
       { sr: "Maloprodajno pakovanje", en: "Retail pack" },
     ],
     action: "both",
-    image: "/media/studio/clavis-250.jpg",
+    image: "/media/studio/clavis-linija.jpg",
     gallery: [
+      img("/media/studio/clavis-linija.jpg", "Clavis Mg, odnos veličina", "Clavis Mg, size comparison"),
       img("/media/studio/clavis-250.jpg", "Clavis Mg sprej 250 ml", "Clavis Mg spray 250 ml"),
       img("/media/studio/clavis-110.jpg", "Clavis Mg sprej 110 ml", "Clavis Mg spray 110 ml"),
       img("/media/studio/clavis-30.jpg", "Clavis Mg sprej 30 ml", "Clavis Mg spray 30 ml"),
-      img("/media/studio/clavis-250.jpg", "Clavis Mg, primena", "Clavis Mg, application"),
-      img("/media/studio/clavis-110.jpg", "Clavis Mg, ambalaža", "Clavis Mg, packaging"),
     ],
     sections: [],
   },
@@ -466,7 +465,7 @@ export const shopItems: ShopItem[] = [
     image: "/media/studio/dezanol-05.jpg",
     gallery: [
       img("/media/studio/dezanol-05.jpg", "Dezanol Plus 0,5 l", "Dezanol Plus 0.5 l"),
-      img("/media/studio/dezanol-05.jpg", "Dezanol Plus 0,5 l, drugi kadar", "Dezanol Plus 0.5 l, second view"),
+      img("/media/studio/dezanol-05-nalepnica.jpg", "Dezanol Plus 0,5 l, poleđina nalepnice", "Dezanol Plus 0.5 l, back of the label"),
     ],
     summary: {
       sr: "Pakovanje od pola litra sa raspršivačem.",

@@ -2,231 +2,406 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessageCircle, X } from "lucide-react";
+import { Minus, RotateCcw, X } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { useCart } from "@/components/cart-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { whatsappLink, viberLink } from "@/lib/channels";
-import { faqFor } from "@/lib/faq";
+import type { AquaCard } from "@/lib/aqua/knowledge";
+import { pageProduct, quietHelp } from "@/lib/page-context";
 import { ui } from "@/lib/i18n";
-import { helpGreeting, pageProduct, quietHelp } from "@/lib/page-context";
-import { linePath, pagePath } from "@/lib/paths";
 import { cn } from "cn";
 import type { Locale } from "@/lib/types";
 
+let bubbleSerial = 0;
+
+function bubbleId(prefix: string) {
+  bubbleSerial += 1;
+  return `${prefix}-${bubbleSerial}`;
+}
+
+type Bubble = {
+  id: string;
+  role: "user" | "aqua";
+  text: string;
+  cards?: AquaCard[];
+  links?: { href: string; label: string }[];
+  suggestions?: string[];
+};
+
+type Desk = { enabled: boolean; greeting: { sr: string; en: string } };
 type HelpApi = { open: () => void; label: string };
 
 const HelpContext = createContext<HelpApi | null>(null);
+const memoryKey = "eas-aqua-chat";
 
 export function useHelp() {
   return useContext(HelpContext);
 }
 
+function starter(locale: Locale): string[] {
+  return locale === "en"
+    ? ["Which Dezanol packs are there?", "What is Anticalc for?", "How does a company get a quote?"]
+    : ["Koja pakovanja Dezanol ima?", "Čemu služi Anticalc?", "Kako firma dobija ponudu?"];
+}
+
 export function HelpProvider({
   locale,
+  desk,
   children,
 }: {
   locale: Locale;
+  desk?: Desk;
   children: React.ReactNode;
 }) {
   const copy = ui(locale);
+  const cart = useCart();
   const pathname = usePathname() || "/";
   const titleId = useId();
+  const enabled = desk?.enabled !== false;
+  const hello = desk?.greeting[locale] || (locale === "sr"
+    ? "Zdravo, ja sam AQUA. Pitajte me o proizvodima, pakovanjima, dokumentima ili kontaktu."
+    : "Hello, I am AQUA. Ask me about products, packs, documents or contact.");
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<"menu" | "form">("menu");
-  const [error, setError] = useState("");
+  const [mini, setMini] = useState(false);
+  const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
-  const [receipt, setReceipt] = useState<{ id: string; email: string; product: string } | null>(null);
-  const startedAt = useRef(0);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const [typing, setTyping] = useState(false);
+  const [topic, setTopic] = useState("");
+  const [messages, setMessages] = useState<Bubble[]>([]);
+  const [live, setLive] = useState("");
+  const [note, setNote] = useState<"menu" | "form">("menu");
+  const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
+  const [formStarted, setFormStarted] = useState(0);
   const product = pageProduct(pathname, locale);
-  const greeting = helpGreeting(locale, product);
-  const quiet = quietHelp(pathname);
+  const quiet = quietHelp(pathname) || /\/(portal|admin)(\/|$)/.test(pathname);
   const raised = Boolean(product) && !quiet;
 
   useEffect(() => {
-    startedAt.current = Date.now();
+    const timer = window.setTimeout(() => {
+      setFormStarted(Date.now());
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(memoryKey) || "") as { messages?: Bubble[]; topic?: string };
+        if (saved.messages?.length) {
+          setMessages(saved.messages);
+          setTopic(saved.topic || "");
+        }
+      } catch {
+        /* empty session */
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
+    if (!messages.length) return;
+    sessionStorage.setItem(memoryKey, JSON.stringify({ messages, topic }));
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+  }, [messages, topic, typing]);
+
+  useEffect(() => {
     if (!open) return;
-    const node = panelRef.current?.querySelector<HTMLElement>("button, a, input, textarea");
-    node?.focus();
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") setOpen(false);
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, view]);
+  }, [open]);
 
   function show() {
-    setView("menu");
     setOpen(true);
+    setMini(false);
+    setNote("menu");
+    setMessages((current) => (current.length ? current : [{ id: "hello", role: "aqua", text: hello, suggestions: starter(locale) }]));
   }
 
-  const chatText = greeting || (locale === "sr" ? "Zdravo, trebam pomoć oko proizvoda Eko Aqua System." : "Hello, I need help with an Eko Aqua System product.");
-  const wa = whatsappLink(chatText);
-  const viber = viberLink(chatText);
-  const place = product?.lineId === "dezanol" || product?.lineId === "anticalc" ? product.lineId : "home";
-  const questions = faqFor(place, locale).slice(0, 4);
-  const questionBase = place === "home" ? pagePath(locale, "home") : linePath(locale, place);
+  function resetChat() {
+    const first: Bubble = { id: bubbleId("hello"), role: "aqua", text: hello, suggestions: starter(locale) };
+    setMessages([first]);
+    setTopic("");
+    setLive("");
+    sessionStorage.setItem(memoryKey, JSON.stringify({ messages: [first], topic: "" }));
+  }
+
+  async function ask(text: string) {
+    const query = text.trim();
+    if (query.length < 2 || pending) return;
+    const userBubble: Bubble = { id: bubbleId("u"), role: "user", text: query };
+    setMessages((current) => [...current, userBubble]);
+    setDraft("");
+    setPending(true);
+    setTyping(true);
+    setError("");
+    try {
+      const response = await fetch("/api/aqua/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locale, query, topic }),
+      });
+      const body = (await response.json().catch(() => null)) as (Bubble & { topic?: string; confident?: boolean; error?: string }) | null;
+      if (!response.ok || !body?.text) throw new Error(body?.error || copy.errorGeneric);
+      const answer: Bubble = {
+        id: bubbleId("a"),
+        role: "aqua",
+        text: body.text,
+        cards: body.cards,
+        links: body.links,
+        suggestions: body.suggestions,
+      };
+      window.setTimeout(() => {
+        setTyping(false);
+        setPending(false);
+        setMessages((current) => [...current, answer]);
+        setTopic(body.topic || "");
+        setLive(body.text);
+      }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 280);
+    } catch (reason) {
+      setTyping(false);
+      setPending(false);
+      setError(reason instanceof Error ? reason.message : copy.errorGeneric);
+    }
+  }
+
+  const suggestions = messages.at(-1)?.suggestions || starter(locale);
 
   return (
-    <HelpContext.Provider value={{ open: show, label: copy.help }}>
+    <HelpContext.Provider value={{ open: show, label: "AQUA" }}>
       {children}
-      {quiet ? null : (
+      {quiet || !enabled ? null : (
         <button
           type="button"
-          className={cn(
-            "fixed right-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-leaf px-3 text-sm font-semibold text-[#04210f] shadow-[0_10px_30px_rgba(0,0,0,0.35)]",
-            raised ? "bottom-24 lg:bottom-6" : "bottom-6",
-          )}
+          className={cn("aqua-fab fixed right-4 z-40", raised ? "bottom-24 lg:bottom-6" : "bottom-6")}
           aria-expanded={open}
-          aria-controls="pomoc-panel"
-          onClick={() => setOpen((value) => !value)}
+          aria-controls="aqua-panel"
+          onClick={() => (open ? setOpen(false) : show())}
         >
-          <MessageCircle className="size-5" aria-hidden />
-          <span className="hidden sm:inline">{copy.help}</span>
+          <img src="/media/aqua-avatar.webp" alt="" width={531} height={640} />
+          <span>AQUA</span>
         </button>
       )}
-      {open ? (
-        <div
-          id="pomoc-panel"
-          ref={panelRef}
+      {open && enabled && !quiet ? (
+        <section
+          id="aqua-panel"
+          className={cn("aqua-panel glass-strong fixed right-3 z-50 flex w-[min(24rem,calc(100vw-1.5rem))] flex-col overflow-hidden", raised ? "bottom-40 lg:bottom-24" : "bottom-24", mini ? "h-auto" : "h-[min(38rem,calc(100dvh-7.5rem))]")}
           role="dialog"
           aria-modal="false"
           aria-labelledby={titleId}
-          className={cn(
-            "glass-strong fixed right-4 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-3xl p-4",
-            raised ? "bottom-40 lg:bottom-20" : "bottom-20",
-          )}
         >
-          <div className="flex items-start justify-between gap-3">
-            <h2 id={titleId} className="text-base font-semibold">
-              {copy.helpTitle}
-            </h2>
-            <button type="button" className="rounded-md p-1 text-ink/70" aria-label={copy.close} onClick={() => setOpen(false)}>
+          <header className="flex items-center gap-3 border-b border-deep/10 px-3 py-2.5">
+            <img src="/media/aqua-avatar.webp" alt="" width={44} height={52} className="h-11 w-9 object-contain" />
+            <div className="min-w-0 flex-1">
+              <h2 id={titleId} className="text-sm font-semibold">AQUA</h2>
+              <p className="truncate text-xs text-ink/60">{locale === "sr" ? "Virtuelni asistent" : "Virtual assistant"}</p>
+            </div>
+            <button type="button" className="rounded-md p-1" aria-label={locale === "sr" ? "Novi razgovor" : "New conversation"} onClick={resetChat}>
+              <RotateCcw className="size-4" />
+            </button>
+            <button type="button" className="rounded-md p-1" aria-label={locale === "sr" ? "Smanji" : "Minimise"} onClick={() => setMini((value) => !value)}>
+              <Minus className="size-4" />
+            </button>
+            <button type="button" className="rounded-md p-1" aria-label={copy.close} onClick={() => setOpen(false)}>
               <X className="size-4" />
             </button>
-          </div>
-          {view === "menu" ? (
-            <ul className="mt-3 space-y-2">
-              <li>
-                {wa ? (
-                  <a href={wa} className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full justify-start px-3")} target="_blank" rel="noreferrer">
-                    WhatsApp
-                  </a>
-                ) : (
-                  <p className="rounded-xl border border-white/15 px-3 py-2 text-sm">
-                    <span className="font-medium">WhatsApp</span>
-                    <span className="mt-1 block text-ink/65">{copy.helpSoon}</span>
-                  </p>
-                )}
-              </li>
-              <li>
-                {viber ? (
-                  <a href={viber} className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full justify-start px-3")}>
-                    Viber
-                  </a>
-                ) : (
-                  <p className="rounded-xl border border-white/15 px-3 py-2 text-sm">
-                    <span className="font-medium">Viber</span>
-                    <span className="mt-1 block text-ink/65">{copy.helpSoon}</span>
-                  </p>
-                )}
-              </li>
-              <li>
-                <button type="button" className={cn(buttonVariants(), "h-11 w-full")} onClick={() => setView("form")}>
-                  {copy.helpWrite}
-                </button>
-              </li>
-              <li>
-                <p className="px-1 pt-1 text-xs font-semibold tracking-wide text-water uppercase">{copy.helpFaq}</p>
-                <ul className="mt-1 space-y-1">
-                  {questions.map((item) => (
-                    <li key={item.id}>
-                      <Link href={`${questionBase}#${item.id}`} className="block rounded-lg px-2 py-1.5 text-sm hover:bg-white/10" onClick={() => setOpen(false)}>
-                        {item.question}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            </ul>
-          ) : receipt ? (
-            <div className="mt-3 text-sm leading-6" role="status">
-              <p className="font-semibold">{copy.quoteOk}</p>
-              <p className="mt-2">{copy.inquiryNo}: {receipt.id}</p>
-              {receipt.product ? <p>{copy.area}: {receipt.product}</p> : null}
-              <p>{copy.inquiryCopy} {receipt.email}.</p>
-            </div>
+          </header>
+          {mini ? null : note === "form" ? (
+            <MessageForm
+              locale={locale}
+              product={product?.name || ""}
+              startedAt={formStarted}
+              onClose={() => setNote("menu")}
+              receipt={receipt}
+              setReceipt={setReceipt}
+            />
           ) : (
-            <form
-              className="mt-3 grid gap-3"
-              onSubmit={async (event) => {
-                event.preventDefault();
-                setPending(true);
-                setError("");
-                const data = new FormData(event.currentTarget);
-                const response = await fetch("/api/inquiries/", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    locale,
-                    kind: "help",
-                    name: data.get("name"),
-                    email: data.get("email"),
-                    phone: data.get("phone"),
-                    product: product?.name ?? "",
-                    message: data.get("message"),
-                    website: data.get("website"),
-                    startedAt: startedAt.current,
-                  }),
-                });
-                const body = (await response.json().catch(() => null)) as { id?: string; email?: string; product?: string; error?: string } | null;
-                setPending(false);
-                if (!response.ok || !body?.id) {
-                  setError(body?.error || copy.errorGeneric);
-                  return;
-                }
-                setReceipt({ id: body.id, email: body.email || String(data.get("email")), product: body.product || product?.name || "" });
-              }}
-            >
-              <label className="text-sm">
-                {copy.name}
-                <Input name="name" required autoComplete="name" className="mt-1 h-10" />
-              </label>
-              <label className="text-sm">
-                {copy.email}
-                <Input name="email" type="email" required autoComplete="email" className="mt-1 h-10" />
-              </label>
-              <label className="text-sm">
-                {copy.phone}
-                <Input name="phone" type="tel" autoComplete="tel" className="mt-1 h-10" />
-              </label>
-              {product ? <p className="text-xs text-ink/70">{copy.area}: {product.name}</p> : null}
-              <label className="text-sm">
-                {copy.message}
-                <Textarea name="message" required minLength={10} rows={4} defaultValue={greeting} className="mt-1" />
-              </label>
-              <div className="hidden" aria-hidden>
-                <input name="website" tabIndex={-1} autoComplete="off" />
+            <>
+              <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
+                {messages.map((message, index) => (
+                  <BubbleView
+                    key={message.id}
+                    message={message}
+                    locale={locale}
+                    animate={message.role === "aqua" && index === messages.length - 1 && message.id !== "hello"}
+                    onOpen={() => setOpen(false)}
+                    onAdd={(sku) => cart.add(sku, 1)}
+                  />
+                ))}
+                {typing ? <p className="aqua-dots" aria-hidden><span /><span /><span /></p> : null}
+                <span className="sr-only">{live}</span>
               </div>
-              {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
-              <div className="flex gap-2">
-                <button type="button" className={cn(buttonVariants({ variant: "outline" }), "h-10")} onClick={() => setView("menu")}>
-                  {copy.close}
-                </button>
-                <button type="submit" className={cn(buttonVariants(), "h-10 flex-1")} disabled={pending}>
-                  {pending ? copy.sending : copy.helpQuestion}
-                </button>
+              {error ? <p className="px-3 text-sm text-destructive" role="alert">{error}</p> : null}
+              <div className="flex gap-2 overflow-x-auto px-3 pb-2">
+                {suggestions.slice(0, 3).map((item) => (
+                  <button key={item} type="button" className="shrink-0 rounded-full bg-white/80 px-3 py-1 text-xs text-deep" onClick={() => void ask(item)}>
+                    {item}
+                  </button>
+                ))}
               </div>
-            </form>
+              <form
+                className="flex gap-2 border-t border-deep/10 p-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void ask(draft);
+                }}
+              >
+                <Input
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  aria-label={locale === "sr" ? "Pitanje za AQUA" : "Question for AQUA"}
+                  placeholder={locale === "sr" ? "Pitajte AQUA…" : "Ask AQUA…"}
+                  className="h-10"
+                />
+                <button type="submit" className={cn(buttonVariants(), "h-10 px-3")} disabled={pending}>
+                  {locale === "sr" ? "Pošalji" : "Send"}
+                </button>
+              </form>
+              <button type="button" className="px-3 pb-3 text-left text-xs font-medium text-water" onClick={() => setNote("form")}>
+                {locale === "sr" ? "Pišite nam ako odgovor nije dovoljan" : "Write to us if the answer is not enough"}
+              </button>
+            </>
           )}
-        </div>
+        </section>
       ) : null}
     </HelpContext.Provider>
+  );
+}
+
+function BubbleView({
+  message,
+  locale,
+  animate,
+  onOpen,
+  onAdd,
+}: {
+  message: Bubble;
+  locale: Locale;
+  animate: boolean;
+  onOpen: () => void;
+  onAdd: (sku: string) => void;
+}) {
+  const [count, setCount] = useState(animate ? 0 : message.text.length);
+  useEffect(() => {
+    if (!animate) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const timer = window.setTimeout(() => setCount(message.text.length), 0);
+      return () => window.clearTimeout(timer);
+    }
+    const timer = window.setInterval(() => {
+      setCount((value) => (value >= message.text.length ? value : value + 4));
+    }, 16);
+    return () => window.clearInterval(timer);
+  }, [animate, message.text]);
+  const text = message.text.slice(0, count);
+  const done = count >= message.text.length;
+  return (
+    <div className={cn("max-w-[92%] rounded-2xl px-3 py-2 text-sm leading-6", message.role === "user" ? "ml-auto bg-[#006f7a] text-white" : "bg-white/80 text-deep")}>
+      <p>{text}</p>
+      {done && message.cards?.length ? (
+        <ul className="mt-2 grid gap-2">
+          {message.cards.map((card) => (
+            <li key={card.href + card.title} className="flex gap-2 rounded-xl bg-[#f5f6f0] p-2 text-deep">
+              <img src={card.image} alt="" className="h-14 w-14 rounded-lg bg-white object-contain" />
+              <div className="min-w-0">
+                <p className="font-semibold">{card.title}</p>
+                {card.price ? <p className="text-xs">{card.price.toLocaleString("sr-RS")} RSD</p> : null}
+                <Link href={card.href} className="text-xs font-semibold text-[#006f7a]" onClick={onOpen}>
+                  {locale === "sr" ? "Otvori" : "Open"}
+                </Link>
+                {card.buyable && card.sku ? (
+                  <button type="button" className="ml-2 text-xs font-semibold text-[#4d7a12]" onClick={() => onAdd(card.sku!)}>
+                    {locale === "sr" ? "Stavi u korpu" : "Add"}
+                  </button>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {done && message.links?.length ? (
+        <p className="mt-2 flex flex-wrap gap-2">
+          {message.links.map((link) => (
+            <Link key={link.href + link.label} href={link.href} className="font-semibold text-[#006f7a]" onClick={onOpen}>
+              {link.label}
+            </Link>
+          ))}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function MessageForm({
+  locale,
+  product,
+  startedAt,
+  onClose,
+  receipt,
+  setReceipt,
+}: {
+  locale: Locale;
+  product: string;
+  startedAt: number;
+  onClose: () => void;
+  receipt: string;
+  setReceipt: (value: string) => void;
+}) {
+  const copy = ui(locale);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  if (receipt) {
+    return (
+      <div className="p-4 text-sm leading-6" role="status">
+        <p className="font-semibold">{copy.quoteOk}</p>
+        <p className="mt-2">{receipt}</p>
+        <button type="button" className="mt-3 text-water" onClick={onClose}>{locale === "sr" ? "Nazad na razgovor" : "Back to the chat"}</button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="grid gap-3 overflow-y-auto p-4"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setPending(true);
+        setError("");
+        const data = new FormData(event.currentTarget);
+        const response = await fetch("/api/inquiries/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            locale,
+            kind: "help",
+            name: data.get("name"),
+            email: data.get("email"),
+            phone: data.get("phone"),
+            product,
+            message: data.get("message"),
+            website: data.get("website"),
+            startedAt,
+          }),
+        });
+        const body = (await response.json().catch(() => null)) as { id?: string; error?: string } | null;
+        setPending(false);
+        if (!response.ok || !body?.id) {
+          setError(body?.error || copy.errorGeneric);
+          return;
+        }
+        setReceipt(`${copy.inquiryNo}: ${body.id}`);
+      }}
+    >
+      <label className="text-sm">{copy.name}<Input name="name" required autoComplete="name" className="mt-1 h-10" /></label>
+      <label className="text-sm">{copy.email}<Input name="email" type="email" required autoComplete="email" className="mt-1 h-10" /></label>
+      <label className="text-sm">{copy.phone}<Input name="phone" type="tel" autoComplete="tel" className="mt-1 h-10" /></label>
+      <label className="text-sm">{copy.message}<Textarea name="message" required minLength={10} rows={4} className="mt-1" /></label>
+      <div className="hidden" aria-hidden><input name="website" tabIndex={-1} autoComplete="off" /></div>
+      {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
+      <div className="flex gap-2">
+        <button type="button" className={cn(buttonVariants({ variant: "outline" }), "h-10")} onClick={onClose}>{copy.close}</button>
+        <button type="submit" className={cn(buttonVariants(), "h-10 flex-1")} disabled={pending}>{pending ? copy.sending : copy.helpQuestion}</button>
+      </div>
+    </form>
   );
 }
 

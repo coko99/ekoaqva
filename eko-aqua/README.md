@@ -12,11 +12,13 @@ npm install
 npm run dev
 ```
 
-Kopirajte `.env.example` u `.env.local` i unesite `GATE_CODE` i `GATE_SECRET`. Bez ta dva polja sajt ne pušta dalje od ulaza. Ulaz važi 30 dana u tom pregledaču.
+Aplikacija sluša na portu 3471. Ceo sajt prvo traži šifru za ulazak: `1706`. Posle tačnog unosa ulaz važi 30 dana u tom pregledaču.
 
 Porudžbine i upiti upisuju se u `data/orders.json`, `data/inquiries.json` i `data/outbox.json`. To su lokalni sandučići testa. Produkcijska pošta još nije povezana: poruka za kupca i za `kontakt@ekoaquasystem.com` stoji u outbox-u i može da se proveri posle probne porudžbine.
 
-Indeksiranje je ugašeno dok se ne postavi `SITE_INDEXABLE=true`. Javni URL za canonical je `NEXT_PUBLIC_SITE_URL`.
+Indeksiranje je ugašeno dok se ne postavi `SITE_INDEXABLE=true`. Taj isti prekidač gasi i ulaznu šifru, da Google može da uđe. `SITE_GATE=false` gasi samo šifru. Javni URL za canonical je `NEXT_PUBLIC_SITE_URL`. U produkciji se probni nalozi ne upisuju sami. `ALLOW_DEMO_ACCOUNTS` ne sme biti `true` na javnom sajtu.
+
+Izveštaj pred objavu je u `docs/FINAL_PRODUCTION_AUDIT.md`. Održavanje je u `docs/ODRZAVANJE.md`.
 
 ## Uređivanje
 
@@ -46,7 +48,7 @@ Ulazi:
 - Artikli sa definisanom cenom, kao pakovanja Dezanol Plus, poručuju se odmah. Aquaenzym, izbor Anticalc modela i ostalo bez fiksne veleprodajne cene idu na upit. Komercijalista na `/admin/ponude/` šalje PDF, kupac prihvata, i od toga nastaje jedna porudžbina sa uslovima koje je prihvatio.
 - Administracija nije u meniju. Vlasnik šalje glavnom administratoru `/admin/login/`. Posle prijave se otvara jedan panel na `/admin/`: pregled, porudžbine sa svih kanala, klijenti, korisnici, ponude, fakture, katalog, statistika i sadržaj sajta. Poslovni nalog sa te adrese ide na svoj B2B portal. Pristup panelu i podacima proverava server prema ulozi. Karton firme je na `/admin/klijent/firma-moskva/`. Faktura ima odvojeno odobrenje i status plaćanja. Pozivnica ide na `/poziv/`, a korisnik sam postavlja lozinku. Mejlovi za sada stoje u `data/outbox.json`.
 
-Nalozi i lozinke nisu u repozitorijumu. Lokalni nalozi stoje u `data/users.json`, a taj folder se ne šalje na Git. Sesija je httpOnly kolačić. Ako `AUTH_SECRET` nije zadat, potpis se pravi u `data/.session-secret` i ne ide u repozitorijum.
+Probni nalozi ostaju samo u lokalnom testu. Ovaj javni repozitorijum ne sadrži lozinke, `.env` ni `data/.session-secret`. Sesija je httpOnly kolačić. Ako `AUTH_SECRET` nije zadat, potpis se pravi u `data/.session-secret` i ne ide u repozitorijum.
 
 ## Prodavnica na testu
 

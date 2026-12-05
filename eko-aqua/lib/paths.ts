@@ -68,7 +68,7 @@ for (const section of ["katalog", "brza", "ponude", "porudzbine", "dokumenta", "
   add(`/portal/${section}`, `/s/sr/portal/${section}`);
   add(`/en/portal/${section}`, `/s/en/portal/${section}`);
 }
-for (const section of ["red", "kupci", "cenovnici", "ponude", "porudzbine", "statistika", "pregled", "klijenti", "korisnici", "fakture", "katalog", "sadrzaj"]) {
+for (const section of ["red", "kupci", "cenovnici", "ponude", "porudzbine", "statistika", "pregled", "klijenti", "korisnici", "fakture", "katalog", "sadrzaj", "aqua"]) {
   add(`/admin/${section}`, `/s/sr/admin/${section}`);
   add(`/en/admin/${section}`, `/s/en/admin/${section}`);
 }

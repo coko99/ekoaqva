@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { GATE_COOKIE, gateToken, matchesGateCode, safeNext } from "@/lib/gate";
+import { GATE_CODE, GATE_COOKIE, gateToken, safeNext } from "@/lib/gate";
 import { rateLimit } from "@/lib/store";
 import { clean } from "@/lib/text";
 
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Previše pokušaja. Sačekajte nekoliko minuta." }, { status: 429 });
   }
   const body = (await request.json().catch(() => null)) as { code?: unknown; next?: unknown } | null;
-  if (!matchesGateCode(clean(body?.code, 12))) {
+  if (clean(body?.code, 12) !== GATE_CODE) {
     return NextResponse.json({ error: "Šifra nije tačna." }, { status: 401 });
   }
   const response = NextResponse.json({ ok: true, next: safeNext(body?.next) });

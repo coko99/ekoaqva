@@ -127,7 +127,11 @@ export async function generateMetadata({
   const page = pages[key];
   if (!page) return {};
   const other = locale === "sr" ? "en" : "sr";
-  return meta(locale, page.title, page.text, pagePath(locale, page.key), pagePath(other, page.key));
+  const result = meta(locale, page.title, page.text, pagePath(locale, page.key), pagePath(other, page.key));
+  if (key === "korpa" || key === "placanje" || key === "prijava" || key === "nalog" || key.startsWith("portal") || key.startsWith("admin") || key.startsWith("potvrda") || key === "poziv") {
+    return { ...result, robots: { index: false, follow: false } };
+  }
+  return result;
 }
 
 export default async function Page({
@@ -145,19 +149,49 @@ export default async function Page({
   const copy = ui(locale);
 
   if (!key) {
+    const origin = siteUrl();
     const data = {
       "@context": "https://schema.org",
-      "@type": "Organization",
-      name: company.legalName,
-      url: siteUrl(),
-      email: company.email,
-      telephone: company.phones[0].tel,
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: company.street,
-        addressLocality: company.city,
-        addressCountry: "RS",
-      },
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": `${origin}/#org`,
+          name: company.legalName,
+          url: origin,
+          email: company.email,
+          telephone: company.phones.map((phone) => phone.tel),
+          logo: `${origin}/media/EA-logo.png`,
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: company.street,
+            addressLocality: company.city,
+            addressCountry: "RS",
+          },
+        },
+        {
+          "@type": "LocalBusiness",
+          "@id": `${origin}/#local`,
+          name: company.shortName,
+          url: origin,
+          email: company.email,
+          telephone: company.phones[0].tel,
+          image: `${origin}/media/upotreba/dezanol-plus-500ml.webp`,
+          parentOrganization: { "@id": `${origin}/#org` },
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: company.street,
+            addressLocality: company.city,
+            addressCountry: "RS",
+          },
+        },
+        {
+          "@type": "WebSite",
+          name: company.shortName,
+          url: origin,
+          inLanguage: ["sr", "en"],
+          publisher: { "@id": `${origin}/#org` },
+        },
+      ],
     };
     return (
       <>
@@ -203,7 +237,6 @@ export default async function Page({
             "@type": "Offer",
             priceCurrency: "RSD",
             price: item.price,
-            availability: "https://schema.org/InStock",
             url: absolute(itemPath("sr", item.sku)),
           },
         }
@@ -219,7 +252,21 @@ export default async function Page({
     const line = lineById(slug[1] ?? "");
     if (!line) notFound();
     if (slug[2] && !line.sections.some((section) => section.id === slug[2])) notFound();
-    return <LineScreen locale={locale} lineId={line.id} sectionId={slug[2]} />;
+    const crumbs = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: copy.breadcrumbHome, item: absolute(pagePath(locale, "home")) },
+        { "@type": "ListItem", position: 2, name: copy.nav.products, item: absolute(pagePath(locale, "products")) },
+        { "@type": "ListItem", position: 3, name: line.name, item: absolute(linePath(locale, line.id)) },
+      ],
+    };
+    return (
+      <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs) }} />
+        <LineScreen locale={locale} lineId={line.id} sectionId={slug[2]} />
+      </>
+    );
   }
   if (key === "korpa") {
     if (locale === "en") {

@@ -17,6 +17,20 @@ export const metadata: Metadata = {
   },
   description:
     "Dezinfekcija, tretman kamenca i otpadnih voda. Eko Aqua System d.o.o., Kruševac.",
+  openGraph: {
+    type: "website",
+    siteName: "Eko Aqua System",
+    locale: "sr_RS",
+    images: [
+      {
+        url: "/media/upotreba/dezanol-plus-500ml.webp",
+        width: 1600,
+        height: 900,
+        alt: "Dezanol Plus na stolu u kancelariji",
+      },
+    ],
+  },
+  twitter: { card: "summary_large_image" },
   robots:
     process.env.SITE_INDEXABLE === "true"
       ? { index: true, follow: true }

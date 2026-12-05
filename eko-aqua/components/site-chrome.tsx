@@ -58,8 +58,8 @@ export function SiteHeader({
   const businessLabel = viewer?.role === "b2b" ? labels.portal : labels.login;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/15 bg-[#07131f]/55 backdrop-blur-2xl">
-      <div className="hidden border-b border-white/10 text-sm text-water md:block">
+    <header className="sticky top-0 z-40 border-b border-deep/10 bg-white/80 backdrop-blur-2xl">
+      <div className="hidden border-b border-deep/10 text-sm text-water md:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2">
           <p>
             {company.street}, {company.city}
@@ -93,7 +93,7 @@ export function SiteHeader({
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "rounded-full px-3 py-2 text-sm font-medium transition",
-                  active ? "bg-white/14 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]" : "text-ink/85 hover:bg-white/10 hover:text-white",
+                  active ? "bg-mist text-deep" : "text-deep/80 hover:bg-mist hover:text-deep",
                 )}
               >
                 {item.label}
@@ -126,7 +126,7 @@ export function SiteHeader({
             >
               <ShoppingBag className="size-4" />
               {count > 0 ? (
-                <span className="absolute -top-1 -right-1 inline-flex min-w-5 justify-center rounded-full bg-leaf px-1 text-[11px] font-semibold text-white">
+                <span className="absolute -top-1 -right-1 inline-flex min-w-5 justify-center rounded-full bg-leaf px-1 text-[11px] font-semibold text-deep">
                   {count}
                 </span>
               ) : null}
@@ -145,7 +145,7 @@ export function SiteHeader({
             >
               <Menu />
             </SheetTrigger>
-            <SheetContent side="right" className="flex h-full w-[min(100%,22rem)] flex-col border-white/15 bg-[#0b1c2b]/95 text-ink">
+            <SheetContent side="right" className="flex h-full w-[min(100%,22rem)] flex-col border-deep/10 bg-white text-deep">
               <SheetHeader className="pb-1">
                 <SheetTitle>{labels.menu}</SheetTitle>
               </SheetHeader>
@@ -193,7 +193,7 @@ export function SiteFooter({
   columns: { title: string; links: NavItem[] }[];
 }) {
   return (
-    <footer className="mt-auto border-t border-white/10 bg-[#07131f]/80">
+    <footer className="mt-auto border-t border-deep/10 bg-foam">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-4">
         <div>
           <span className="inline-block rounded-xl bg-white px-2 py-1">

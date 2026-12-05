@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { OfficeAccount, OfficeData, OfficeOrder } from "@/lib/office-types";
@@ -38,13 +38,18 @@ export function ClientCard({ data, firm }: { data: OfficeData; firm: Firm }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [asOf, setAsOf] = useState(0);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAsOf(Date.now()), 0);
+    return () => window.clearTimeout(timer);
+  }, [days]);
   const people = data.accounts.filter((account) => account.companyId === firm.id || account.email === firm.contactEmail);
   const orders = data.orders.filter((order) => order.companyId === firm.id || order.pib === firm.pib);
   const quotes = data.quotes.filter((quote) => quote.companyId === firm.id);
   const docs = data.documents.filter((doc) => doc.companyId === firm.id);
   const inquiries = data.inquiries.filter((item) => item.companyId === firm.id || item.company === firm.name);
-  const from = Date.now() - days * 86400000;
-  const ranged = orders.filter((order) => days > 9000 || Date.parse(order.createdAt) >= from);
+  const from = asOf - days * 86400000;
+  const ranged = orders.filter((order) => asOf === 0 || days > 9000 || Date.parse(order.createdAt) >= from);
   const confirmed = ranged.filter((order) => order.orderStatus !== "cancelled");
   const net = confirmed.reduce((sum, order) => sum + order.net, 0);
   const last = [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];

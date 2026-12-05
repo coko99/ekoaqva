@@ -8,6 +8,7 @@ import { docsForLine, itemsForLine, lineById, lines } from "@/lib/catalog";
 import { ui } from "@/lib/i18n";
 import { faqFor, type FaqPlace } from "@/lib/faq";
 import { docHref, linePath, pagePath, t } from "@/lib/paths";
+import { sceneForLine } from "@/lib/use-photos";
 import { cn } from "cn";
 import type { Locale } from "@/lib/types";
 
@@ -28,6 +29,7 @@ export function LineScreen({
     : undefined;
   const items = itemsForLine(line.id);
   const docs = docsForLine(line.id);
+  const scene = sceneForLine(line.id);
 
   return (
     <article className="pb-24 lg:pb-0">
@@ -73,12 +75,19 @@ export function LineScreen({
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
+            {scene ? (
+              <img
+                src={scene.src}
+                alt={t(scene.alt, locale)}
+                className="col-span-2 aspect-video w-full rounded-2xl object-cover"
+              />
+            ) : null}
             {line.gallery.slice(0, 4).map((image) => (
               <img
                 key={image.src}
                 src={image.src}
                 alt={t(image.alt, locale)}
-                className="aspect-square w-full rounded-2xl bg-[#071422] object-contain first:col-span-2"
+                className="aspect-square w-full rounded-2xl bg-foam object-contain"
               />
             ))}
           </div>
@@ -151,7 +160,7 @@ export function LineScreen({
               <caption className="bg-mist px-4 py-3 text-left text-base font-semibold">
                 {copy.technical}
               </caption>
-              <thead className="bg-[#12344a] text-white">
+              <thead className="bg-deep text-white">
                 <tr>
                   <th className="px-4 py-3 font-medium">W-M.H.D. 436 3</th>
                   <th className="px-4 py-3 font-medium">{copy.cold}</th>
@@ -160,7 +169,7 @@ export function LineScreen({
               </thead>
               <tbody>
                 {line.specs.map((row, index) => (
-                  <tr key={row.label.sr} className={index % 2 ? "bg-[#0c2233]" : "bg-mist"}>
+                  <tr key={row.label.sr} className={index % 2 ? "bg-white" : "bg-mist"}>
                     <th className="px-4 py-3 font-medium">{t(row.label, locale)}</th>
                     <td className="px-4 py-3">{row.cold}</td>
                     <td className="px-4 py-3">{row.hot}</td>
@@ -203,9 +212,15 @@ export function ProductsScreen({ locale }: { locale: Locale }) {
       <h1 className="text-4xl font-semibold">{copy.nav.products}</h1>
       <p className="mt-3 max-w-2xl text-ink/75">{copy.heroText}</p>
       <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-        {lines.map((line) => (
+        {lines.map((line) => {
+          const scene = sceneForLine(line.id);
+          return (
           <article key={line.id} className="overflow-hidden rounded-2xl border border-border">
-            <img src={line.image} alt="" className="aspect-square w-full bg-[#071422] object-contain" />
+            <img
+              src={scene?.src ?? line.image}
+              alt={scene ? t(scene.alt, locale) : line.name}
+              className={scene ? "aspect-video w-full object-cover" : "aspect-square w-full bg-foam object-contain"}
+            />
             <div className="p-3 sm:p-4">
               <h2 className="text-base font-semibold sm:text-xl">
                 <Link href={linePath(locale, line.id)}>{line.name}</Link>
@@ -216,7 +231,8 @@ export function ProductsScreen({ locale }: { locale: Locale }) {
               </Link>
             </div>
           </article>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

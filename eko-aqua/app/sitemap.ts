@@ -6,7 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = [];
   const keys = Object.keys(pages) as (keyof typeof pages)[];
   for (const key of keys) {
-    if (key === "cart" || key === "checkout" || key === "admin" || key === "adminLogin") continue;
+    if (key === "cart" || key === "checkout" || key === "admin" || key === "adminLogin" || key === "login" || key === "portal" || key === "account") continue;
     entries.push({
       url: absolute(pagePath("sr", key)),
       alternates: { languages: { sr: absolute(pagePath("sr", key)), en: absolute(pagePath("en", key)) } },
